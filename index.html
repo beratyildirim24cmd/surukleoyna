@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Robot Tamircisi: Basit & Net</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap');
+
+        body {
+            background: linear-gradient(135deg, #3498db, #8e44ad);
+            font-family: 'Fredoka One', cursive;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            color: white;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        h1 {
+            margin: 10px 0 5px 0;
+            color: #f1c40f;
+            text-shadow: 2px 2px #2c3e50;
+            text-align: center;
+            font-size: 1.8rem;
+        }
+
+        .warning-text {
+            background: #fff;
+            color: #c0392b;
+            font-size: 0.85rem;
+            margin-bottom: 10px;
+            text-align: center;
+            padding: 5px 15px;
+            border-radius: 15px;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+            font-weight: normal;
+        }
+
+        #gameBoard {
+            background-color: rgba(255, 255, 255, 0.95);
+            width: 90%;
+            max-width: 600px;
+            border-radius: 20px;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            color: #2c3e50;
+            margin-bottom: 20px;
+        }
+
+        .info-panel {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-bottom: 15px;
+            gap: 10px;
+        }
+        
+        .card {
+            background: white;
+            padding: 10px;
+            border-radius: 10px;
+            border: 2px solid #bdc3c7;
+            text-align: center;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 0 #95a5a6;
+            flex: 1;
+        }
+
+        .robot-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        .robot-emoji {
+            font-size: 80px;
+            transition: transform 0.2s;
+        }
+
+        .dancing { animation: dance 0.6s infinite; }
+        @keyframes dance {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(-15deg); }
+            50% { transform: rotate(15deg); }
+            75% { transform: rotate(-15deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        .battery-container {
+            width: 80%;
+            height: 30px;
+            border: 3px solid #34495e;
+            border-radius: 15px;
+            position: relative;
+            background: #bdc3c7;
+            overflow: hidden;
+        }
+
+        .battery-level {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #f1c40f, #2ecc71);
+            transition: width 0.5s ease-in-out;
+        }
+
+        .battery-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            line-height: 30px;
+            font-weight: bold;
+            color: #2c3e50;
+            z-index: 2;
+        }
+
+        /* ALANLAR */
+        .workspace {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            gap: 15px;
+        }
+
+        .toolbox, .slots-area {
+            background: #ecf0f1;
+            padding: 10px;
+            border-radius: 15px;
+            width: 100%;
+            box-sizing: border-box;
+            min-height: 110px;
+            border: 3px dashed #bdc3c7;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .slots-area { border-color: #2980b9; background: #d6eaf8; }
+        
+        .area-title { width: 100%; text-align: center; color: #7f8c8d; margin-bottom: 5px; font-size: 0.9rem; }
+
+        /* BAŞLANGIÇ BLOKU (Ok işareti kaldırıldı) */
+        .start-block {
+            width: 80px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #7f8c8d; /* Daha koyu gri */
+            color: white;
+            font-size: 1.3rem;
+            border-radius: 10px;
+            box-shadow: 0 4px 0 #5f6c6d;
+        }
+
+        /* PİL TASARIMI */
+        .battery-pack {
+            width: 80px;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 1.2rem;
+            border-radius: 10px;
+            cursor: grab;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+            user-select: none;
+            touch-action: none;
+            z-index: 10;
+        }
+        
+        .battery-pack:active { cursor: grabbing; transform: scale(0.95); }
+
+        .pack-add { background-color: #3498db; }
+        .pack-sub { background-color: #e74c3c; }
+        .pack-mul { background-color: #9b59b6; }
+        .pack-div { background-color: #e67e22; }
+
+        .dragging {
+            position: fixed !important;
+            z-index: 9999;
+            pointer-events: none;
+            transform: scale(1.1) rotate(5deg);
+            opacity: 0.9;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.3);
+        }
+
+        .slot {
+            width: 90px;
+            height: 60px;
+            border: 2px dashed #7f8c8d;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: white;
+            margin-left: 5px;
+        }
+
+        #runBtn {
+            margin-top: 15px;
+            padding: 12px 40px;
+            font-size: 1.4rem;
+            background-color: #27ae60;
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 #219150;
+            width: 100%;
+            font-family: 'Fredoka One', cursive;
+        }
+        #runBtn:active { transform: translateY(4px); box-shadow: none; }
+
+        #formulaDisplay {
+            margin-top: 15px;
+            font-size: 1.2rem;
+            color: #34495e;
+            background: #dfe6e9;
+            padding: 10px;
+            border-radius: 10px;
+            width: 90%;
+            text-align: center;
+            min-height: 25px;
+        }
+
+        #message { 
+            margin-top: 5px; 
+            height: 30px; 
+            font-weight: bold; 
+            text-align: center; 
+            font-size: 1.2rem; 
+        }
+        
+        .success-text { color: #27ae60; }
+        .fail-text { color: #c0392b; }
+
+        .confetti {
+            position: fixed; width: 10px; height: 10px; background-color: #f1c40f;
+            animation: fall linear forwards; top: -10px; z-index: 99999;
+        }
+        @keyframes fall { to { transform: translateY(100vh) rotate(720deg); } }
+
+    </style>
+</head>
+<body>
+
+    <h1>ROBOT TAMİRCİSİ</h1>
+    <div class="warning-text">⚠️ KURAL: Çarpma (x) ve Bölme (/) her zaman önce yapılır!</div>
+
+    <div id="gameBoard">
+        <div class="info-panel">
+            <div class="card" style="border-color:#f1c40f; background:#fffbf0;">HEDEF: <span id="targetDisplay" style="color:#f39c12; font-size:1.4em">0</span></div>
+            <div class="card">Bölüm: <span id="levelDisplay">1</span></div>
+        </div>
+
+        <div class="robot-area">
+            <div class="robot-emoji" id="robotFace">🤖</div>
+            <div class="battery-container">
+                <div class="battery-text" id="batteryText">0%</div>
+                <div class="battery-level" id="batteryBar"></div>
+            </div>
+        </div>
+
+        <div class="workspace">
+            <div class="toolbox" id="toolbox">
+                <div class="area-title">👇 PİLLERİ AL</div>
+            </div>
+            <div class="slots-area" id="slotsArea">
+                <div class="area-title">⚙️ BURAYA TAK</div>
+            </div>
+        </div>
+
+        <button id="runBtn" onclick="runSimulation()">ÇALIŞTIR! ⚡</button>
+        
+        <div id="formulaDisplay">İşlem burada görünecek...</div>
+        <div id="message"></div>
+    </div>
+
+    <script>
+        /* GÜNCELLENMİŞ VE BASİTLEŞTİRİLMİŞ SEVİYELER 
+           Sayılar küçültüldü, işlem önceliği netleştirildi.
+        */
+        const levels = [
+            // L1: Çok Basit Toplama
+            // 5 + 2 = 7
+            { start: 5, target: 7, slots: 1, packs: [ {t:'+', v:2}, {t:'-', v:1} ] },
+            
+            // L2: Basit Çıkarma
+            // 10 - 3 = 7
+            { start: 10, target: 7, slots: 1, packs: [ {t:'-', v:3}, {t:'+', v:2} ] },
+
+            // L3: Basit Çarpma
+            // 4 * 2 = 8
+            { start: 4, target: 8, slots: 1, packs: [ {t:'*', v:2}, {t:'+', v:1} ] },
+
+            // L4: Toplama ve Çıkarma
+            // 10 + 5 - 3 = 12
+            { start: 10, target: 12, slots: 2, packs: [ {t:'+', v:5}, {t:'-', v:3}, {t:'+', v:1} ] },
+
+            // L5: İşlem Önceliği Giriş (Çarpma Önce)
+            // 2 + 3 * 2 = 8   (3*2=6, 2+6=8)
+            { start: 2, target: 8, slots: 2, packs: [ {t:'*', v:2}, {t:'+', v:3}, {t:'-', v:2} ] },
+
+            // L6: Basit Bölme
+            // 20 / 2 = 10
+            { start: 20, target: 10, slots: 1, packs: [ {t:'/', v:2}, {t:'-', v:5} ] },
+
+            // L7: Çarpma ve Toplama
+            // 5 + 2 * 3 = 11  (2*3=6, 5+6=11)
+            { start: 5, target: 11, slots: 2, packs: [ {t:'+', v:2}, {t:'*', v:3}, {t:'-', v:10} ] },
+
+            // L8: HATA DÜZELTİLDİ VE BASİTLEŞTİRİLDİ
+            // 12 / 2 + 1 = 7  (12/2=6, 6+1=7)
+            { start: 12, target: 7, slots: 2, packs: [ {t:'/', v:2}, {t:'+', v:1}, {t:'-', v:2} ] },
+
+            // L9: Çarpma ve Çıkarma
+            // 3 * 3 - 4 = 5   (3*3=9, 9-4=5)
+            { start: 3, target: 5, slots: 2, packs: [ {t:'*', v:3}, {t:'-', v:4}, {t:'+', v:1} ] },
+
+            // L10: Final (Toplama ve Bölme)
+            // 10 + 10 / 2 = 15 (10/2=5, 10+5=15)
+            { start: 10, target: 15, slots: 2, packs: [ {t:'+', v:10}, {t:'/', v:2}, {t:'-', v:5} ] }
+        ];
+
+        let currentLevel = 0;
+
+        // --- SÜRÜKLE BIRAK SİSTEMİ ---
+        let dragItem = null;
+        let originalParent = null;
+        let offsetX = 0;
+        let offsetY = 0;
+
+        function initDrag(element) {
+            element.addEventListener('mousedown', startDrag);
+            element.addEventListener('touchstart', startDrag, {passive: false});
+        }
+
+        function startDrag(e) {
+            e.preventDefault();
+            let clientX = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
+            let clientY = e.type === 'touchstart' ? e.touches[0].clientY : e.clientY;
+
+            dragItem = this;
+            originalParent = this.parentNode;
+            const rect = dragItem.getBoundingClientRect();
+            offsetX = clientX - rect.left;
+            offsetY = clientY - rect.top;
+
+            dragItem.classList.add('dragging');
+            document.body.appendChild(dragItem);
+            moveElement(clientX, clientY);
+
+            window.addEventListener('mousemove', onMove);
+            window.addEventListener('mouseup', onEnd);
+            window.addEventListener('touchmove', onMove, {passive: false});
+            window.addEventListener('touchend', onEnd);
+        }
+
+        function onMove(e) {
+            if (!dragItem) return;
+            e.preventDefault();
+            let clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
+            let clientY = e.type === 'touchmove' ? e.touches[0].clientY : e.clientY;
+            moveElement(clientX, clientY);
+        }
+
+        function moveElement(x, y) {
+            dragItem.style.left = (x - offsetX) + 'px';
+            dragItem.style.top = (y - offsetY) + 'px';
+        }
+
+        function onEnd(e) {
+            if (!dragItem) return;
+            let clientX = e.type === 'touchend' ? e.changedTouches[0].clientX : e.clientX;
+            let clientY = e.type === 'touchend' ? e.changedTouches[0].clientY : e.clientY;
+
+            dragItem.style.display = 'none'; 
+            let elemBelow = document.elementFromPoint(clientX, clientY);
+            dragItem.style.display = 'flex'; 
+
+            dragItem.classList.remove('dragging');
+            dragItem.style.left = ''; dragItem.style.top = '';
+
+            window.removeEventListener('mousemove', onMove);
+            window.removeEventListener('mouseup', onEnd);
+            window.removeEventListener('touchmove', onMove);
+            window.removeEventListener('touchend', onEnd);
+
+            if (elemBelow) {
+                const slot = elemBelow.closest('.slot');
+                const toolboxDiv = elemBelow.closest('.toolbox');
+
+                if (slot && !slot.hasChildNodes()) {
+                    slot.appendChild(dragItem);
+                    playSound(400);
+                } else if (toolboxDiv) {
+                    toolboxDiv.appendChild(dragItem);
+                } else {
+                    originalParent.appendChild(dragItem);
+                }
+            } else {
+                originalParent.appendChild(dragItem);
+            }
+            dragItem = null;
+            originalParent = null;
+        }
+
+        // --- OYUN YÖNETİMİ ---
+        const toolbox = document.getElementById('toolbox');
+        const slotsArea = document.getElementById('slotsArea');
+        const robotFace = document.getElementById('robotFace');
+        const messageDiv = document.getElementById('message');
+        const formulaDisplay = document.getElementById('formulaDisplay');
+        const batteryBar = document.getElementById('batteryBar');
+        const batteryText = document.getElementById('batteryText');
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+        function loadLevel(index) {
+            if(index >= levels.length) {
+                alert("🎉 HARİKA! HEPSİNİ BİLDİN! 🎉");
+                currentLevel = 0;
+                loadLevel(0);
+                return;
+            }
+
+            const level = levels[index];
+            document.getElementById('targetDisplay').innerText = level.target;
+            document.getElementById('levelDisplay').innerText = index + 1;
+            messageDiv.innerText = "";
+            formulaDisplay.innerText = "İşlem burada görünecek...";
+            formulaDisplay.style.color = "#34495e";
+            
+            robotFace.innerText = "🤖";
+            robotFace.classList.remove('dancing');
+            updateBattery(level.start);
+
+            toolbox.innerHTML = '<div class="area-title">👇 PİLLERİ AL</div>';
+            let shuffled = shuffleArray([...level.packs]);
+            shuffled.forEach((pack) => {
+                const el = createPack(pack);
+                toolbox.appendChild(el);
+            });
+
+            // "BURAYA TAK" ALANI
+            slotsArea.innerHTML = '<div class="area-title">⚙️ BURAYA TAK</div>';
+            
+            // Başlangıç sayısı (Ok işareti yok)
+            const startBlock = document.createElement('div');
+            startBlock.className = 'start-block';
+            startBlock.innerText = level.start;
+            slotsArea.appendChild(startBlock);
+
+            // Slotları ekle
+            for(let i=0; i<level.slots; i++) {
+                const slot = document.createElement('div');
+                slot.className = 'slot';
+                slotsArea.appendChild(slot);
+            }
+        }
+
+        function createPack(pack) {
+            const div = document.createElement('div');
+            let symbol = "";
+            let className = "battery-pack ";
+
+            if(pack.t === '+') { symbol="+"; className += "pack-add"; }
+            if(pack.t === '-') { symbol="-"; className += "pack-sub"; }
+            if(pack.t === '*') { symbol="x"; className += "pack-mul"; }
+            if(pack.t === '/') { symbol="/"; className += "pack-div"; }
+
+            div.className = className;
+            div.dataset.t = pack.t;
+            div.dataset.v = pack.v;
+            div.innerHTML = `<strong>${symbol}${pack.v}</strong>`;
+            initDrag(div);
+            return div;
+        }
+
+        function runSimulation() {
+            const level = levels[currentLevel];
+            const slots = document.querySelectorAll('.slot');
+            let isFull = true;
+
+            let mathExpression = level.start.toString();
+            let visualExpression = level.start.toString();
+
+            slots.forEach(slot => {
+                if(!slot.firstChild || !slot.firstChild.classList.contains('battery-pack')) {
+                    isFull = false;
+                } else {
+                    const pack = slot.firstChild;
+                    const op = pack.dataset.t;
+                    const val = pack.dataset.v;
+                    
+                    mathExpression += ` ${op} ${val}`;
+                    
+                    let visualOp = op;
+                    if(op === '*') visualOp = ' x ';
+                    else if(op === '/') visualOp = ' / ';
+                    else if(op === '+') visualOp = ' + ';
+                    else if(op === '-') visualOp = ' - ';
+                    
+                    visualExpression += `${visualOp}${val}`;
+                }
+            });
+
+            if(!isFull) {
+                messageDiv.innerText = "Eksik parça var!";
+                messageDiv.className = "fail-text";
+                formulaDisplay.innerText = "Önce boşlukları doldurmalısın.";
+                return;
+            }
+
+            let result = 0;
+            try {
+                result = eval(mathExpression);
+                result = Math.floor(result);
+            } catch(e) { console.log("Hata"); }
+
+            updateBattery(result);
+            formulaDisplay.innerText = `${visualExpression} = ${result}`;
+
+            if(result === level.target) {
+                messageDiv.innerText = "DOĞRU! Harika.";
+                messageDiv.className = "success-text";
+                formulaDisplay.style.color = "#27ae60";
+                robotFace.innerText = "😎";
+                robotFace.classList.add('dancing');
+                batteryBar.style.background = "#2ecc71";
+                createConfetti();
+                setTimeout(() => { currentLevel++; loadLevel(currentLevel); }, 3000);
+            } else {
+                messageDiv.innerText = "YANLIŞ! Tekrar dene.";
+                messageDiv.className = "fail-text";
+                formulaDisplay.style.color = "#c0392b";
+                robotFace.innerText = "😵";
+                batteryBar.style.background = "#e74c3c";
+            }
+        }
+
+        function updateBattery(val) {
+            let p = val; if(p>100) p=100; if(p<0) p=0;
+            batteryBar.style.width = p + "%";
+            batteryText.innerText = val + " Enerji";
+        }
+
+        function playSound(freq) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const g = ctx.createGain();
+                osc.connect(g); g.connect(ctx.destination);
+                osc.frequency.value = freq; g.gain.value = 0.05;
+                osc.start(); setTimeout(()=>osc.stop(), 100);
+            } catch(e){}
+        }
+
+        function createConfetti() {
+            for(let i=0; i<30; i++){
+                const c = document.createElement('div');
+                c.className='confetti';
+                c.style.left = Math.random()*100+'vw';
+                c.style.backgroundColor=`hsl(${Math.random()*360},100%,50%)`;
+                c.style.animationDuration=(Math.random()*2+1)+'s';
+                document.body.appendChild(c);
+                setTimeout(()=>c.remove(), 3000);
+            }
+        }
+
+        loadLevel(0);
+    </script>
+</body>
+</html>
